@@ -19,7 +19,7 @@ Follow the steps,
     ```
     The line for your swift disk should look exactly like this: 
     
-     `/srv/swift-disk /srv/node/sdb1 xfs loop,noatime,nodiratime,nobarrier,logbufs=8 0 0`
+     `/srv/swift-disk /srv/node/sdb1 xfs loop,noatime,nodiratime,nobarrier,logbufs=8,nofail 0 0`
 2. Try a Manual Mount (Bypass fstab)
 
      This is the most important diagnostic step. We will try to mount the disk with a manual command, completely ignoring the /etc/fstab file.
