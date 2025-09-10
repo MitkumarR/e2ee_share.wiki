@@ -92,3 +92,73 @@ After running the commands above, check the directory to make sure the files wer
 ls -l /etc/swift
 ```
 You should now see account.builder, container.builder, object.builder, AND the corresponding .ring.gz files in the list.
+
+### 7. Using the Swift API
+
+Issue:
+
+`swift post my-container`
+
+503 Service Unavailable
+
+Solution:
+
+Check Service Status: First, let's verify which services are actually running.
+
+```Bash
+sudo swift-init all status
+```
+Look at the output carefully. The most important lines are for `account-server`, `container-server`, and `object-server`. If any of them are not running, that is the source of the problem.
+
+The Most Likely Fix: Configure and Start rsync
+
+Swift uses a service called rsync to move data around, even on a single server. This service is often not configured by default, which is the most common cause of this 503 error.
+
+a. Create the `rsync` configuration file:
+
+```Bash
+sudo nano /etc/rsyncd.conf
+```
+
+b. Paste this entire configuration block into the file: This tells rsync what directories Swift will use.
+
+```
+Ini, TOML
+
+uid = mit
+gid = mit
+log file = /var/log/rsyncd.log
+pid file = /var/run/rsyncd.pid
+address = 127.0.0.1
+
+[account]
+max connections = 2
+path = /srv/node/
+read only = false
+lock file = /var/lock/account.lock
+
+[container]
+max connections = 2
+path = /srv/node/
+read only = false
+lock file = /var/lock/container.lock
+
+[object]
+max connections = 2
+path = /srv/node/
+read only = false
+lock file = /var/lock/object.lock
+```
+
+c. Enable and start the rsync service:
+
+```Bash
+sudo systemctl enable rsync
+sudo systemctl start rsync
+```
+
+Restart All Swift Services
+Now that rsync is running, do a clean restart of all Swift services so they can connect to it properly.
+
+Try Again
+The 503 error should now be resolved. Try creating your container again:
